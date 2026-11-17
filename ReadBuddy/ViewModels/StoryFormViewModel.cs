@@ -215,4 +215,23 @@ public partial class StoryFormViewModel : BaseViewModel
 
     [RelayCommand]
     private Task CancelAsync() => Shell.Current.GoToAsync("..");
+
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (_editing is null) return;
+
+        var count = AppDataService.CountQuestionsForStory(_editing.Id);
+        var warning = count > 0
+            ? $"Se eliminarán también sus {count} pregunta(s). ¿Continuar?"
+            : "Esta acción no se puede deshacer. ¿Continuar?";
+
+        if (!await ConfirmAsync($"Eliminar \"{_editing.Title}\"", warning)) return;
+
+        AppDataService.DeleteStory(_editing);
+        await ShowSuccessAsync("Historia eliminada", "La historia se eliminó correctamente.");
+
+        ResetForm();
+        await Shell.Current.GoToAsync("..");
+    }
 }

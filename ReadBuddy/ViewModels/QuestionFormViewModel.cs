@@ -238,4 +238,19 @@ public partial class QuestionFormViewModel : BaseViewModel
 
     [RelayCommand]
     private Task CancelAsync() => Shell.Current.GoToAsync("..");
+
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (_editing is null) return;
+
+        if (!await ConfirmAsync("Eliminar pregunta",
+                $"¿Eliminar \"{_editing.Text}\"? Esta acción no se puede deshacer.")) return;
+
+        AppDataService.DeleteQuestion(_editing);
+        await ShowSuccessAsync("Pregunta eliminada", "La pregunta se eliminó correctamente.");
+
+        ResetForm();
+        await Shell.Current.GoToAsync("..");
+    }
 }

@@ -167,4 +167,19 @@ public partial class VocabularyFormViewModel : BaseViewModel
 
     [RelayCommand]
     private Task CancelAsync() => Shell.Current.GoToAsync("..");
+
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (_editing is null) return;
+
+        if (!await ConfirmAsync("Eliminar palabra",
+                $"¿Eliminar \"{_editing.Term}\" del diccionario? Esta acción no se puede deshacer.")) return;
+
+        AppDataService.DeleteVocabularyWord(_editing);
+        await ShowSuccessAsync("Palabra eliminada", "La palabra se eliminó correctamente.");
+
+        ResetForm();
+        await Shell.Current.GoToAsync("..");
+    }
 }

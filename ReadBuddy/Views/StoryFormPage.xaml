@@ -103,6 +103,16 @@
             </Border>
 
             <!-- Buttons -->
+
+            <Button Text="🗑️ Eliminar historia"
+                    IsVisible="{Binding IsEditing}"
+                    Command="{Binding DeleteCommand}"
+                    BackgroundColor="#D32F2F"
+                    TextColor="White"
+                    CornerRadius="10"
+                    HeightRequest="45"
+                    Margin="0,10,0,0" />
+
             <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="12" Margin="0,10,0,20">
                 <Button
                     Text="Cancelar"

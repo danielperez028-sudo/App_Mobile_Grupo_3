@@ -31,6 +31,16 @@
             <Label Text="{Binding ExampleError}" IsVisible="{Binding HasExampleError}" Style="{StaticResource ErrorTextStyle}" />
 
             <!-- Buttons -->
+
+            <Button Text="🗑️ Eliminar palabra"
+                    IsVisible="{Binding IsEditing}"
+                    Command="{Binding DeleteCommand}"
+                    BackgroundColor="#D32F2F"
+                    TextColor="White"
+                    CornerRadius="10"
+                    HeightRequest="45"
+                    Margin="0,10,0,0" />
+
             <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="12" Margin="0,20,0,20">
                 <Button Text="Cancelar" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCommand}" />
                 <Button Grid.Column="1" Text="{Binding SaveButtonText}" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}" />
