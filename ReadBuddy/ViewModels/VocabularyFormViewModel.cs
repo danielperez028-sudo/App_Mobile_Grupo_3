@@ -1,8 +1,9 @@
-﻿using System.Text.RegularExpressions;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ReadBuddy.Models;
 using ReadBuddy.Services;
+using SQLite;
+using System.Text.RegularExpressions;
 
 namespace ReadBuddy.ViewModels;
 
@@ -51,7 +52,7 @@ public partial class VocabularyFormViewModel : BaseViewModel
     private void ValidateTerm()
     {
         var value = Term?.Trim() ?? string.Empty;
-        var currentId = _editing?.Id ?? 0;
+        
 
         if (value.Length == 0)
             TermError = "La palabra es obligatoria.";
@@ -61,9 +62,7 @@ public partial class VocabularyFormViewModel : BaseViewModel
             TermError = "La palabra no puede superar los 30 caracteres.";
         else if (!TermPattern.IsMatch(value))
             TermError = "La palabra solo puede contener letras, espacios y guiones.";
-        else if (AppDataService.VocabularyWords.Any(w => w.Id != currentId &&
-                 w.Term.Equals(value, StringComparison.OrdinalIgnoreCase)))
-            TermError = "Esa palabra ya está en el diccionario.";
+        
         else
             TermError = string.Empty;
     }
@@ -146,14 +145,23 @@ public partial class VocabularyFormViewModel : BaseViewModel
 
         var wasEditing = _editing is not null;
 
-        if (_editing is null)
+        try
         {
-            AppDataService.AddVocabularyWord(word);
+            if (_editing is null)
+            {
+                await AppDataService.AddVocabularyWordAsync(word);
+            }
+            else
+            {
+                word.Id = _editing.Id;
+                await AppDataService.UpdateVocabularyWordAsync(word);
+            }
         }
-        else
+        catch (SQLiteException ex) when (ex.Result == SQLite3.Result.Constraint)
         {
-            word.Id = _editing.Id;
-            AppDataService.UpdateVocabularyWord(word);
+            // The UNIQUE index on Term rejected it: show it inline
+            TermError = "Esa palabra ya está en el diccionario.";
+            return;
         }
 
         await ShowSuccessAsync(
@@ -176,7 +184,7 @@ public partial class VocabularyFormViewModel : BaseViewModel
         if (!await ConfirmAsync("Eliminar palabra",
                 $"¿Eliminar \"{_editing.Term}\" del diccionario? Esta acción no se puede deshacer.")) return;
 
-        AppDataService.DeleteVocabularyWord(_editing);
+        await AppDataService.DeleteVocabularyWordAsync(_editing);
         await ShowSuccessAsync("Palabra eliminada", "La palabra se eliminó correctamente.");
 
         ResetForm();

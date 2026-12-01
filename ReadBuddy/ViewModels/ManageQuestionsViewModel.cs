@@ -10,11 +10,17 @@ public partial class ManageQuestionsViewModel : BaseViewModel
     [ObservableProperty] private List<Question> questions = new();
     [ObservableProperty] private string searchText = string.Empty;
 
-    partial void OnSearchTextChanged(string value) => Refresh();
+    private int _refreshVersion;
 
-    public void Refresh()
+    partial void OnSearchTextChanged(string value) => _ = RefreshAsync();
+
+    public async Task RefreshAsync()
     {
-        var query = AppDataService.Questions.AsEnumerable();
+        var version = ++_refreshVersion;
+        var all = await AppDataService.GetQuestionsAsync();
+        if (version != _refreshVersion) return;   // a newer refresh started while this one was loading
+
+        var query = all.AsEnumerable();
 
         var text = SearchText?.Trim() ?? string.Empty;
         if (text.Length > 0)
@@ -44,8 +50,8 @@ public partial class ManageQuestionsViewModel : BaseViewModel
         if (!await ConfirmAsync("Eliminar pregunta",
                 $"¿Eliminar \"{question.Text}\"? Esta acción no se puede deshacer.")) return;
 
-        AppDataService.DeleteQuestion(question);
-        Refresh();
+        await AppDataService.DeleteQuestionAsync(question);
+        await RefreshAsync();
         await ShowSuccessAsync("Pregunta eliminada", "La pregunta se eliminó correctamente.");
     }
 

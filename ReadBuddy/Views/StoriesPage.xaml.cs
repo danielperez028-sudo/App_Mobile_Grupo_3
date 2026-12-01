@@ -1,3 +1,4 @@
+using ReadBuddy.Services;
 using ReadBuddy.ViewModels;
 
 namespace ReadBuddy.Views;
@@ -12,9 +13,10 @@ public partial class StoriesPage : ContentPage
         BindingContext = _viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.Refresh();   // pick up stories added, edited or deleted elsewhere
+        await AppDataService.InitAsync();   // lazy: creates the database the first time any list appears
+        await _viewModel.RefreshAsync();
     }
 }

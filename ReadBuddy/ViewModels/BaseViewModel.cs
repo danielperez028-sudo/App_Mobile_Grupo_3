@@ -37,6 +37,12 @@ public static class Routes
     public const string ManageStories = "admin-stories";
     public const string ManageQuestions = "admin-questions";
     public const string ManageVocabulary = "admin-vocabulary";
+
+    // Student routes
+    public const string StoryReader = "story-reader";
+    public const string StoryQuestions = "story-questions";
+    public const string Progress = "progress";
+    public const string Flashcards = "flashcards";
 }
 public static class QuestionOptions
 {

@@ -1,3 +1,4 @@
+using ReadBuddy.Services;
 using ReadBuddy.ViewModels;
 
 namespace ReadBuddy.Views;
@@ -12,9 +13,10 @@ public partial class VocabularyPage : ContentPage
         BindingContext = _viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.Refresh();   // pick up words added, edited or deleted elsewhere
+        await AppDataService.InitAsync();
+        await _viewModel.RefreshAsync();
     }
 }

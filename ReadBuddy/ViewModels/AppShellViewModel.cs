@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Input;
+using ReadBuddy.Services;
 
 namespace ReadBuddy.ViewModels;
 
@@ -12,6 +13,7 @@ public partial class AppShellViewModel : BaseViewModel
 
         if (!confirm) return;
 
+        SessionService.SignOut();
         Shell.Current.FlyoutIsPresented = false;
         await Shell.Current.GoToAsync(Routes.Login);
     }

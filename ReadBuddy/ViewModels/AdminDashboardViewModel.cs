@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ReadBuddy.Models;
 using ReadBuddy.Services;
@@ -7,8 +7,10 @@ namespace ReadBuddy.ViewModels;
 
 public partial class AdminDashboardViewModel : BaseViewModel
 {
-    // Live collection: new students appear without any refresh code
-    public ObservableCollection<Student> Students => AppDataService.Students;
+    [ObservableProperty] private List<Student> students = new();
+
+    // Called from the page's OnAppearing, so students registered meanwhile show up
+    public async Task RefreshAsync() => Students = await AppDataService.GetStudentsAsync();
 
     [RelayCommand]
     private void OpenMenu() => Shell.Current.FlyoutIsPresented = true;

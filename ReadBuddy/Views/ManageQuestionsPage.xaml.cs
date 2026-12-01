@@ -1,3 +1,4 @@
+using ReadBuddy.Services;
 using ReadBuddy.ViewModels;
 
 namespace ReadBuddy.Views;
@@ -12,9 +13,10 @@ public partial class ManageQuestionsPage : ContentPage
         BindingContext = _viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.Refresh();   // pick up changes made in the form
+        await AppDataService.InitAsync();
+        await _viewModel.RefreshAsync();
     }
 }

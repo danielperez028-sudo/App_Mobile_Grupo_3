@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using ReadBuddy.Models;
 using ReadBuddy.Services;
+using SQLite;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -108,8 +109,7 @@ public partial class StudentRegisterViewModel : BaseViewModel
             UserNameError = "Usa solo letras, números y guion bajo (_), sin espacios.";
         else if (value.Equals("admin", StringComparison.OrdinalIgnoreCase))
             UserNameError = "Ese nombre de usuario está reservado. Elige otro.";
-        else if (AppDataService.UserNameExists(value))
-            UserNameError = "¡Ese nombre de usuario ya está tomado! Intenta con otro más divertido.";
+        
         else
             UserNameError = string.Empty;
     }
@@ -171,7 +171,16 @@ public partial class StudentRegisterViewModel : BaseViewModel
             Password = Password
         };
 
-        AppDataService.AddStudent(student);
+        try
+        {
+            await AppDataService.AddStudentAsync(student);
+        }
+        catch (SQLiteException ex) when (ex.Result == SQLite3.Result.Constraint)
+        {
+            // The UNIQUE index on UserName rejected the insert: show it inline
+            UserNameError = "¡Ese nombre de usuario ya está tomado! Intenta con otro más divertido.";
+            return;
+        }
 
         await Shell.Current.DisplayAlertAsync(
             "¡Éxito!",

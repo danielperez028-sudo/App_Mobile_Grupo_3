@@ -17,6 +17,11 @@
             <Label Text="Mi Diccionario 🧠" Style="{StaticResource PageTitleStyle}" />
 
             <Label Text="Aprende el significado de palabras nuevas aquí." Style="{StaticResource BodyTextStyle}" />
+            
+            <Button Text="🃏 Practicar con tarjetas"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Margin="0,10,0,0"
+                    Command="{Binding PracticeCommand}" />
 
             <SearchBar Text="{Binding SearchText}"
                        Placeholder="Buscar una palabra..."

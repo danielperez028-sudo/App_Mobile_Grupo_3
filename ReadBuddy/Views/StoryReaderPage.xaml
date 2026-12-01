@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ReadBuddy.ViewModels"
+             x:Class="ReadBuddy.Views.StoryReaderPage"
+             x:DataType="vm:StoryReaderViewModel"
+             Title="Lectura"
+             BackgroundColor="{StaticResource BackgroundCream}"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Top bar: back + font size -->
+        <Grid Grid.Row="0"
+              BackgroundColor="{StaticResource PrimaryBlue}"
+              Padding="15,25,15,12"
+              ColumnDefinitions="Auto,*,Auto,Auto"
+              ColumnSpacing="8">
+
+            <Button Grid.Column="0" Text="←"
+                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
+                    FontSize="20" FontAttributes="Bold" CornerRadius="20"
+                    WidthRequest="48" HeightRequest="40" Padding="0"
+                    Command="{Binding BackCommand}" />
+
+            <Label Grid.Column="1" Text="Lectura 📖"
+                   TextColor="White" FontSize="22" FontAttributes="Bold"
+                   VerticalOptions="Center" />
+
+            <Button Grid.Column="2" Text="A−"
+                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="20"
+                    WidthRequest="48" HeightRequest="40" Padding="0"
+                    Command="{Binding DecreaseFontCommand}" />
+
+            <Button Grid.Column="3" Text="A+"
+                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="20"
+                    WidthRequest="48" HeightRequest="40" Padding="0"
+                    Command="{Binding IncreaseFontCommand}" />
+        </Grid>
+
+        <!-- Read-aloud controls -->
+        <Grid Grid.Row="1"
+              BackgroundColor="White"
+              Padding="15,10"
+              ColumnDefinitions="*,Auto,Auto"
+              ColumnSpacing="8">
+
+            <Button Grid.Column="0"
+                    Text="{Binding PlayButtonText}"
+                    BackgroundColor="{StaticResource SecondaryOrange}" TextColor="White"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="22"
+                    HeightRequest="44"
+                    Command="{Binding TogglePlayCommand}" />
+
+            <Button Grid.Column="1" Text="⏹"
+                    BackgroundColor="#F3F4F6" TextColor="{StaticResource TextDark}"
+                    FontSize="18" CornerRadius="22"
+                    WidthRequest="52" HeightRequest="44" Padding="0"
+                    IsEnabled="{Binding CanStop}"
+                    Command="{Binding StopCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding CanStop}" Value="False">
+                        <Setter Property="Opacity" Value="0.4" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+
+            <Button Grid.Column="2"
+                    Text="{Binding SpeedLabel}"
+                    BackgroundColor="#F3F4F6" TextColor="{StaticResource TextDark}"
+                    FontSize="13" CornerRadius="22"
+                    HeightRequest="44" Padding="14,0"
+                    Command="{Binding ChangeSpeedCommand}" />
+        </Grid>
+
+        <!-- Story -->
+        <ScrollView Grid.Row="2" x:Name="StoryScroll">
+            <VerticalStackLayout Padding="20" Spacing="18">
+
+                <!-- Header -->
+                <Grid ColumnDefinitions="80,*" ColumnSpacing="15">
+                    <Border BackgroundColor="{StaticResource PrimaryBlue}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18"
+                            HeightRequest="80" WidthRequest="80">
+                        <Label Text="{Binding CurrentStory.Cover}" FontSize="44"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                        <Label Text="{Binding CurrentStory.Title}"
+                               FontSize="24" FontAttributes="Bold"
+                               TextColor="{StaticResource TextDark}" />
+                        <Label Text="{Binding CurrentStory.Level, StringFormat='⭐ {0}'}"
+                               FontSize="14" TextColor="{StaticResource SecondaryOrange}" />
+                        <Label Text="{Binding CurrentStory.Skill}"
+                               FontSize="13" TextColor="{StaticResource TextDark}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Hint -->
+                <Label Text="💡 Toca una palabra para ver qué significa. Las subrayadas están en tu diccionario."
+                       FontSize="13" TextColor="Gray" />
+
+                <!-- Text: one block per sentence, made of words you can tap -->
+                <Border BackgroundColor="White"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18"
+                        Padding="10">
+
+                    <VerticalStackLayout x:Name="SentencesLayout"
+                                         Spacing="2"
+                                         BindableLayout.ItemsSource="{Binding Sentences}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SentenceItem">
+                                <Border BackgroundColor="Transparent"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        Padding="10,6"
+                                        Margin="{Binding BlockMargin}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="#FFF3E0" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+
+                                    <!-- The words flow and wrap like normal text -->
+                                    <FlexLayout Wrap="Wrap"
+                                                Direction="Row"
+                                                JustifyContent="Start"
+                                                AlignItems="Start"
+                                                BindableLayout.ItemsSource="{Binding Words}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WordItem">
+                                                <Label x:DataType="{x:Null}"
+                                                       Text="{Binding Text}"
+                                                       FontSize="{Binding Source={RelativeSource AncestorType={x:Type vm:StoryReaderViewModel}}, Path=FontSize}"
+                                                       TextColor="{StaticResource TextDark}"
+                                                       Padding="2,1"
+                                                       Margin="0,0,4,6">
+                                                    <Label.GestureRecognizers>
+                                                        <TapGestureRecognizer
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:StoryReaderViewModel}}, Path=WordTappedCommand}"
+                                                            CommandParameter="{Binding .}" />
+                                                    </Label.GestureRecognizers>
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding HasDefinition}" Value="True">
+                                                            <Setter Property="TextColor" Value="{StaticResource PrimaryBlue}" />
+                                                            <Setter Property="TextDecorations" Value="Underline" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </FlexLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Go to the quiz -->
+        <Button Grid.Row="3"
+                Text="{Binding QuestionsButtonText}"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Margin="20,10,20,25"
+                IsEnabled="{Binding HasQuestions}"
+                IsVisible="{Binding ShowQuestionsButton}"
+                Command="{Binding GoToQuestionsCommand}">
+            <Button.Triggers>
+                <DataTrigger TargetType="Button" Binding="{Binding HasQuestions}" Value="False">
+                    <Setter Property="BackgroundColor" Value="Gray" />
+                </DataTrigger>
+            </Button.Triggers>
+        </Button>
+    </Grid>
+</ContentPage>

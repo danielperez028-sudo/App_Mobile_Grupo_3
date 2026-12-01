@@ -16,15 +16,18 @@ public partial class StoriesViewModel : BaseViewModel
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string selectedLevel = "Todas";
 
-    partial void OnSearchTextChanged(string value) => Refresh();
-    partial void OnSelectedLevelChanged(string value) => Refresh();
+    private int _refreshVersion;
 
-    public void Refresh()
+    partial void OnSearchTextChanged(string value) => _ = RefreshAsync();
+    partial void OnSelectedLevelChanged(string value) => _ = RefreshAsync();
+
+    public async Task RefreshAsync()
     {
-        var query = AppDataService.Stories.AsEnumerable();
+        var version = ++_refreshVersion;
+        var all = await AppDataService.GetStoriesAsync(_onlyActive);
+        if (version != _refreshVersion) return;   // a newer refresh started while this one was loading
 
-        if (_onlyActive)
-            query = query.Where(s => s.IsActive);
+        var query = all.AsEnumerable();
 
         if (!SelectedLevel.Equals("Todas", StringComparison.OrdinalIgnoreCase))
             query = query.Where(s => s.Level.Equals(SelectedLevel, StringComparison.OrdinalIgnoreCase));
@@ -40,11 +43,11 @@ public partial class StoriesViewModel : BaseViewModel
     private void Filter(string level) => SelectedLevel = level;
 
     [RelayCommand]
-    private async Task OpenQuestionsAsync(Story? story)
+    private async Task OpenStoryAsync(Story? story)
     {
         if (story is null) return;
-        await Shell.Current.GoToAsync(
-            $"story-questions?storyId={story.Id}&storyTitle={Uri.EscapeDataString(story.Title)}");
+        await Shell.Current.GoToAsync(Routes.StoryReader,
+            new Dictionary<string, object> { [Routes.StoryParam] = story });
     }
 
     [RelayCommand]
@@ -63,15 +66,15 @@ public partial class StoriesViewModel : BaseViewModel
     {
         if (story is null) return;
 
-        var count = AppDataService.CountQuestionsForStory(story.Id);
+        var count = await AppDataService.CountQuestionsForStoryAsync(story.Id);
         var warning = count > 0
             ? $"Se eliminarán también sus {count} pregunta(s). ¿Continuar?"
             : "Esta acción no se puede deshacer. ¿Continuar?";
 
         if (!await ConfirmAsync($"Eliminar \"{story.Title}\"", warning)) return;
 
-        AppDataService.DeleteStory(story);
-        Refresh();
+        await AppDataService.DeleteStoryAsync(story);
+        await RefreshAsync();
         await ShowSuccessAsync("Historia eliminada", "La historia se eliminó correctamente.");
     }
 

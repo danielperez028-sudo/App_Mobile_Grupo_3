@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using ReadBuddy.Models;
 using ReadBuddy.Services;
+using SQLite;
 
 namespace ReadBuddy.ViewModels;
 
@@ -20,9 +21,15 @@ public partial class QuestionFormViewModel : BaseViewModel
         set { if (value is not null) LoadForEditing(value); }
     }
 
-    public IReadOnlyList<Story> Stories { get; } = AppDataService.Stories.ToList();
+    private bool _storiesLoaded;
+
+    // Filled from the database by LoadAsync (called from the page's OnAppearing)
+    [ObservableProperty] private List<Story> stories = new();
+
     public IReadOnlyList<string> Skills => QuestionOptions.Skills;
-    public bool HasNoStories => Stories.Count == 0;
+
+    // false until the load finishes, so the "no stories" hint doesn't flash
+    public bool HasNoStories => _storiesLoaded && Stories.Count == 0;
 
     // ----- Fields -----
     [ObservableProperty] private Story? selectedStory;
@@ -55,9 +62,7 @@ public partial class QuestionFormViewModel : BaseViewModel
     // ----- Reactions to changes -----
     partial void OnSelectedStoryChanged(Story? value)
     {
-        if (!_showErrors) return;
-        ValidateStory();
-        ValidateQuestion();   // the duplicate check depends on the story
+        if (_showErrors) ValidateStory();
     }
 
     partial void OnQuestionTextChanged(string value)
@@ -104,7 +109,7 @@ public partial class QuestionFormViewModel : BaseViewModel
     private void ValidateQuestion()
     {
         var value = QuestionText?.Trim() ?? string.Empty;
-        var currentId = _editing?.Id ?? 0;
+        
 
         if (value.Length == 0)
             QuestionError = "La pregunta es obligatoria.";
@@ -114,11 +119,7 @@ public partial class QuestionFormViewModel : BaseViewModel
             QuestionError = "La pregunta no puede superar los 200 caracteres.";
         else if (!value.EndsWith('?'))
             QuestionError = "La pregunta debe terminar con un signo de interrogación (?).";
-        else if (SelectedStory is not null && AppDataService.Questions.Any(q =>
-                     q.Id != currentId &&
-                     q.StoryId == SelectedStory.Id.ToString() &&
-                     q.Text.Equals(value, StringComparison.OrdinalIgnoreCase)))
-            QuestionError = "Ya existe esa pregunta en esta historia.";
+        
         else
             QuestionError = string.Empty;
     }
@@ -171,12 +172,25 @@ public partial class QuestionFormViewModel : BaseViewModel
     }
 
     // ----- Helpers -----
+
+    public async Task LoadAsync()
+    {
+        var selectedId = SelectedStory?.Id ?? _editing?.StoryId;
+
+        Stories = await AppDataService.GetStoriesAsync();
+        _storiesLoaded = true;
+        OnPropertyChanged(nameof(HasNoStories));
+
+        // The Picker clears its selection when its ItemsSource changes, so select again
+        if (selectedId is int id)
+            SelectedStory = Stories.FirstOrDefault(s => s.Id == id);
+    }
     private void LoadForEditing(Question question)
     {
         _editing = question;
         IsEditing = true;
 
-        SelectedStory = Stories.FirstOrDefault(s => s.Id.ToString() == question.StoryId);
+        SelectedStory = Stories.FirstOrDefault(s => s.Id == question.StoryId);   // LoadAsync repeats this once the list is loaded
         QuestionText = question.Text;
         Skill = question.Skill;
         OptionsText = question.Options;          // first: this rebuilds the answer choices
@@ -211,20 +225,28 @@ public partial class QuestionFormViewModel : BaseViewModel
             Skill = Skill!,
             Options = string.Join(",", QuestionOptions.Parse(OptionsText)),   // saved clean, no stray spaces
             CorrectAnswer = CorrectAnswer!,
-            StoryId = SelectedStory!.Id.ToString(),
-            StoryTitle = SelectedStory.Title
+            StoryId = SelectedStory!.Id
         };
 
         var wasEditing = _editing is not null;
 
-        if (_editing is null)
+        try
         {
-            AppDataService.AddQuestion(question);
+            if (_editing is null)
+            {
+                await AppDataService.AddQuestionAsync(question);
+            }
+            else
+            {
+                question.Id = _editing.Id;
+                await AppDataService.UpdateQuestionAsync(question);
+            }
         }
-        else
+        catch (SQLiteException ex) when (ex.Result == SQLite3.Result.Constraint)
         {
-            question.Id = _editing.Id;
-            AppDataService.UpdateQuestion(question);
+            // The UNIQUE index on (StoryId, Text) rejected it: show it inline
+            QuestionError = "Ya existe esa pregunta en esta historia.";
+            return;
         }
 
         await ShowSuccessAsync(
@@ -247,7 +269,7 @@ public partial class QuestionFormViewModel : BaseViewModel
         if (!await ConfirmAsync("Eliminar pregunta",
                 $"¿Eliminar \"{_editing.Text}\"? Esta acción no se puede deshacer.")) return;
 
-        AppDataService.DeleteQuestion(_editing);
+        await AppDataService.DeleteQuestionAsync(_editing);
         await ShowSuccessAsync("Pregunta eliminada", "La pregunta se eliminó correctamente.");
 
         ResetForm();

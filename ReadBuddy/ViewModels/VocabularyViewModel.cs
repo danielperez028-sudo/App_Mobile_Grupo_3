@@ -11,11 +11,17 @@ public partial class VocabularyViewModel : BaseViewModel
     [ObservableProperty] private List<VocabularyWord> words = new();
     [ObservableProperty] private string searchText = string.Empty;
 
-    partial void OnSearchTextChanged(string value) => Refresh();
+    private int _refreshVersion;
 
-    public void Refresh()
+    partial void OnSearchTextChanged(string value) => _ = RefreshAsync();
+
+    public async Task RefreshAsync()
     {
-        var query = AppDataService.VocabularyWords.AsEnumerable();
+        var version = ++_refreshVersion;
+        var all = await AppDataService.GetVocabularyWordsAsync();
+        if (version != _refreshVersion) return;   // a newer refresh started while this one was loading
+
+        var query = all.AsEnumerable();
 
         var text = SearchText?.Trim() ?? string.Empty;
         if (text.Length > 0)
@@ -44,10 +50,12 @@ public partial class VocabularyViewModel : BaseViewModel
         if (!await ConfirmAsync("Eliminar palabra",
                 $"¿Eliminar \"{word.Term}\" del diccionario? Esta acción no se puede deshacer.")) return;
 
-        AppDataService.DeleteVocabularyWord(word);
-        Refresh();
+        await AppDataService.DeleteVocabularyWordAsync(word);
+        await RefreshAsync();
         await ShowSuccessAsync("Palabra eliminada", "La palabra se eliminó correctamente.");
     }
+    [RelayCommand]
+    private Task PracticeAsync() => Shell.Current.GoToAsync(Routes.Flashcards);
 
     [RelayCommand]
     private Task BackAsync() => Shell.Current.GoToAsync("..");

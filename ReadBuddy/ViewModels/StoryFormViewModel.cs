@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using ReadBuddy.Models;
 using ReadBuddy.Services;
+using SQLite;
 using System.Globalization;
 
 
@@ -80,7 +81,7 @@ public partial class StoryFormViewModel : BaseViewModel
     private void ValidateTitle()
     {
         var value = Title?.Trim() ?? string.Empty;
-        var currentId = _editing?.Id ?? 0;
+        
 
         if (value.Length == 0)
             TitleError = "El título es obligatorio.";
@@ -88,9 +89,7 @@ public partial class StoryFormViewModel : BaseViewModel
             TitleError = "El título debe tener al menos 3 caracteres.";
         else if (value.Length > 60)
             TitleError = "El título no puede superar los 60 caracteres.";
-        else if (AppDataService.Stories.Any(s => s.Id != currentId &&
-                 s.Title.Equals(value, StringComparison.OrdinalIgnoreCase)))
-            TitleError = "Ya existe una historia con ese título.";
+        
         else
             TitleError = string.Empty;
     }
@@ -194,14 +193,23 @@ public partial class StoryFormViewModel : BaseViewModel
 
         var wasEditing = _editing is not null;
 
-        if (_editing is null)
+        try
         {
-            AppDataService.AddStory(story);
+            if (_editing is null)
+            {
+                await AppDataService.AddStoryAsync(story);
+            }
+            else
+            {
+                story.Id = _editing.Id;
+                await AppDataService.UpdateStoryAsync(story);
+            }
         }
-        else
+        catch (SQLiteException ex) when (ex.Result == SQLite3.Result.Constraint)
         {
-            story.Id = _editing.Id;
-            AppDataService.UpdateStory(story);
+            // The UNIQUE index on Title rejected it: show it inline
+            TitleError = "Ya existe una historia con ese título.";
+            return;
         }
 
         await ShowSuccessAsync(
@@ -221,14 +229,14 @@ public partial class StoryFormViewModel : BaseViewModel
     {
         if (_editing is null) return;
 
-        var count = AppDataService.CountQuestionsForStory(_editing.Id);
+        var count = await AppDataService.CountQuestionsForStoryAsync(_editing.Id);
         var warning = count > 0
             ? $"Se eliminarán también sus {count} pregunta(s). ¿Continuar?"
             : "Esta acción no se puede deshacer. ¿Continuar?";
 
         if (!await ConfirmAsync($"Eliminar \"{_editing.Title}\"", warning)) return;
 
-        AppDataService.DeleteStory(_editing);
+        await AppDataService.DeleteStoryAsync(_editing);
         await ShowSuccessAsync("Historia eliminada", "La historia se eliminó correctamente.");
 
         ResetForm();

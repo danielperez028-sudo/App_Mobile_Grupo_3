@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ReadBuddy.Models"
+             xmlns:vm="clr-namespace:ReadBuddy.ViewModels"
+             x:Class="ReadBuddy.Views.ProgressPage"
+             x:DataType="vm:ProgressViewModel"
+             Title="Mi Progreso"
+             BackgroundColor="{StaticResource BackgroundCream}"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Header -->
+        <Grid Grid.Row="0"
+              BackgroundColor="{StaticResource PrimaryBlue}"
+              Padding="15,25,15,15"
+              ColumnDefinitions="Auto,*"
+              ColumnSpacing="12">
+
+            <Button Grid.Column="0" Text="←"
+                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
+                    FontSize="20" FontAttributes="Bold" CornerRadius="20"
+                    WidthRequest="48" HeightRequest="40" Padding="0"
+                    VerticalOptions="Center"
+                    Command="{Binding BackCommand}" />
+
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                <Label Text="Mi Progreso 📊" TextColor="White" FontSize="22" FontAttributes="Bold" />
+                <Label Text="{Binding StudentName, StringFormat='¡Sigue así, {0}!'}"
+                       TextColor="White" FontSize="13" Opacity="0.9" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20" Spacing="18">
+
+                <!-- Nothing yet -->
+                <Border IsVisible="{Binding HasNoData}"
+                        BackgroundColor="White" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18" Padding="25">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="📚" FontSize="50" HorizontalTextAlignment="Center" />
+                        <Label Text="Aún no has terminado ningún cuestionario."
+                               FontAttributes="Bold" FontSize="17"
+                               TextColor="{StaticResource TextDark}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Lee una historia y responde sus preguntas: aquí verás tus estrellas y tus habilidades."
+                               FontSize="14" TextColor="Gray"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Progress -->
+                <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="18">
+
+                    <!-- Totals -->
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+
+                        <Border Grid.Column="0" BackgroundColor="{StaticResource PrimaryBlue}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="10,14">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{Binding QuizzesCompleted}" TextColor="White"
+                                       FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                                <Label Text="Cuestionarios" TextColor="White" FontSize="12"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Column="1" BackgroundColor="{StaticResource SuccessGreen}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="10,14">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{Binding AccuracyText}" TextColor="White"
+                                       FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                                <Label Text="A la primera" TextColor="White" FontSize="12"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Column="2" BackgroundColor="{StaticResource SecondaryOrange}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="10,14">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{Binding TotalStars, StringFormat='⭐ {0}'}" TextColor="White"
+                                       FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                                <Label Text="Estrellas" TextColor="White" FontSize="12"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+
+                    <!-- Skills -->
+                    <Border BackgroundColor="White" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18" Padding="20">
+                        <VerticalStackLayout Spacing="14">
+                            <Label Text="Mis habilidades 🧠" FontSize="18" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextDark}" />
+
+                            <VerticalStackLayout Spacing="14"
+                                                 BindableLayout.ItemsSource="{Binding Skills}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SkillStat">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="15"
+                                                       TextColor="{StaticResource TextDark}" />
+                                                <Label Grid.Column="1" Text="{Binding PercentText}"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{StaticResource SecondaryOrange}" />
+                                            </Grid>
+                                            <ProgressBar Progress="{Binding Percent}"
+                                                         ProgressColor="{StaticResource SuccessGreen}" />
+                                            <Label Text="{Binding Detail}" FontSize="12" TextColor="Gray" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- What to practice -->
+                    <Border IsVisible="{Binding HasPracticeHint}"
+                            BackgroundColor="#FFF3E0" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14" Padding="16">
+                        <Label Text="{Binding PracticeHint}" FontSize="16" FontAttributes="Bold"
+                               TextColor="{StaticResource SecondaryOrange}" />
+                    </Border>
+
+                    <!-- Recent activity -->
+                    <Border BackgroundColor="White" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18" Padding="20">
+                        <VerticalStackLayout Spacing="14">
+                            <Label Text="Mis últimas lecturas 📖" FontSize="18" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextDark}" />
+
+                            <VerticalStackLayout Spacing="12"
+                                                 BindableLayout.ItemsSource="{Binding RecentResults}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:QuizResult">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <VerticalStackLayout Spacing="2">
+                                                <Label Text="{Binding StoryTitle}" FontAttributes="Bold" FontSize="15"
+                                                       TextColor="{StaticResource TextDark}" />
+                                                <Label Text="{Binding DateLabel}" FontSize="12" TextColor="Gray" />
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="1" Text="{Binding ScoreLabel}"
+                                                   FontAttributes="Bold" VerticalOptions="Center"
+                                                   TextColor="{StaticResource SecondaryOrange}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

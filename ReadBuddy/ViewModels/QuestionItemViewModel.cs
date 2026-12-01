@@ -20,6 +20,11 @@ public partial class QuestionItemViewModel : ObservableObject
     public string Skill => Question.Skill;
     public IReadOnlyList<string> Options { get; }
 
+    // What the student did: the quiz saves this when it is submitted
+    public int Attempts { get; private set; }
+    public bool IsCorrect { get; private set; }          // is the current answer right?
+    public bool FirstTryCorrect { get; private set; }    // was the very first answer right?
+
     [ObservableProperty] private string? selectedAnswer;
     [ObservableProperty] private Color pickerColor = DefaultColor;
 
@@ -32,9 +37,14 @@ public partial class QuestionItemViewModel : ObservableObject
 
     private async Task EvaluateAsync(string answer)
     {
-        var correct = Question.CorrectAnswer.Trim();
+        var isRight = answer.Trim().Equals(
+            Question.CorrectAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        if (answer.Trim().Equals(correct, StringComparison.OrdinalIgnoreCase))
+        Attempts++;
+        if (Attempts == 1) FirstTryCorrect = isRight;   // only the first answer counts as "first try"
+        IsCorrect = isRight;
+
+        if (isRight)
         {
             PickerColor = CorrectColor;
             await Shell.Current.DisplayAlertAsync(

@@ -73,15 +73,14 @@ public partial class LoginViewModel : BaseViewModel
         // Case A: administrator
         if (inputUser.Equals(AdminUser, StringComparison.OrdinalIgnoreCase) && Password == AdminPassword)
         {
+            SessionService.SignOut();   // NEW
             ResetForm();
             await Shell.Current.GoToAsync(Routes.AdminHome);
             return;
         }
 
         // Case B: student
-        var matchedStudent = AppDataService.Students.FirstOrDefault(s =>
-            string.Equals(s.UserName, inputUser, StringComparison.OrdinalIgnoreCase) &&
-            s.Password == Password);
+        var matchedStudent = await AppDataService.GetStudentByCredentialsAsync(inputUser, Password);
 
         if (matchedStudent is null)
         {
@@ -90,6 +89,7 @@ public partial class LoginViewModel : BaseViewModel
             return;
         }
 
+        SessionService.SignIn(matchedStudent);   // NEW
         ResetForm();
         await Shell.Current.GoToAsync(Routes.StudentHome);
     }
