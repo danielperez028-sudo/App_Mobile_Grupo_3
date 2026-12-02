@@ -5,7 +5,7 @@ namespace ReadBuddy.Views;
 
 public partial class VocabularyPage : ContentPage
 {
-    private readonly VocabularyViewModel _viewModel = new();
+    private readonly DictionaryViewModel _viewModel = new();
 
     public VocabularyPage()
     {
@@ -17,6 +17,12 @@ public partial class VocabularyPage : ContentPage
     {
         base.OnAppearing();
         await AppDataService.InitAsync();
-        await _viewModel.RefreshAsync();
+        await _viewModel.RefreshAsync();   // statuses change after practicing the flashcards
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _viewModel.StopSpeaking();   // don't keep talking after leaving the screen
     }
 }

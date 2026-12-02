@@ -25,8 +25,12 @@ public partial class StoriesViewModel : BaseViewModel
     {
         var version = ++_refreshVersion;
         var all = await AppDataService.GetStoriesAsync(_onlyActive);
-        if (version != _refreshVersion) return;   // a newer refresh started while this one was loading
 
+        // The student catalog also needs each story's badge (new / completed / read-only)
+        if (_onlyActive)
+            await AddStudentProgressAsync(all);
+
+        if (version != _refreshVersion) return;   // a newer refresh started while this one was loading
         var query = all.AsEnumerable();
 
         if (!SelectedLevel.Equals("Todas", StringComparison.OrdinalIgnoreCase))
@@ -37,6 +41,31 @@ public partial class StoriesViewModel : BaseViewModel
             query = query.Where(s => s.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
 
         Stories = query.ToList();
+    }
+
+    // Fills the per-student badge data of the catalog: a story is completed when this student
+    // has finished its quiz (the best attempt counts, the same rule as the stars)
+    private static async Task AddStudentProgressAsync(List<Story> stories)
+    {
+        var withQuestions = (await AppDataService.GetStoryIdsWithQuestionsAsync()).ToHashSet();
+
+        var student = SessionService.CurrentStudent;
+        var bestByStory = student is null
+            ? new Dictionary<int, QuizResult>()
+            : QuizStats.BestPerStory(await AppDataService.GetQuizResultsAsync(student.Id))
+                       .ToDictionary(r => r.StoryId);
+
+        foreach (var story in stories)
+        {
+            story.HasQuestions = withQuestions.Contains(story.Id);
+
+            if (bestByStory.TryGetValue(story.Id, out var best))
+            {
+                story.IsCompleted = true;
+                story.BestStars = best.CorrectFirstTry;
+                story.BestTotal = best.TotalQuestions;
+            }
+        }
     }
 
     [RelayCommand]

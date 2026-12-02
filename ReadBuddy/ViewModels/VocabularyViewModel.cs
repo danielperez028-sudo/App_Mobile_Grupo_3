@@ -54,8 +54,7 @@ public partial class VocabularyViewModel : BaseViewModel
         await RefreshAsync();
         await ShowSuccessAsync("Palabra eliminada", "La palabra se eliminó correctamente.");
     }
-    [RelayCommand]
-    private Task PracticeAsync() => Shell.Current.GoToAsync(Routes.Flashcards);
+    
 
     [RelayCommand]
     private Task BackAsync() => Shell.Current.GoToAsync("..");

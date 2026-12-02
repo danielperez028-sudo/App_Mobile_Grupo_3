@@ -12,25 +12,15 @@
     <Grid RowDefinitions="Auto,*">
 
         <!-- Header -->
-        <Grid Grid.Row="0"
-              BackgroundColor="{StaticResource PrimaryBlue}"
-              Padding="15,25,15,15"
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="12">
-
-            <Button Grid.Column="0" Text="←"
-                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
-                    FontSize="20" FontAttributes="Bold" CornerRadius="20"
-                    WidthRequest="48" HeightRequest="40" Padding="0"
-                    VerticalOptions="Center"
-                    Command="{Binding BackCommand}" />
-
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                <Label Text="Mi Progreso 📊" TextColor="White" FontSize="22" FontAttributes="Bold" />
-                <Label Text="{Binding StudentName, StringFormat='¡Sigue así, {0}!'}"
-                       TextColor="White" FontSize="13" Opacity="0.9" />
-            </VerticalStackLayout>
-        </Grid>
+        <!-- Header -->
+        <VerticalStackLayout Grid.Row="0"
+                             BackgroundColor="{StaticResource PrimaryBlue}"
+                             Padding="20,25,20,15"
+                             Spacing="2">
+            <Label Text="Mi Progreso 📊" TextColor="White" FontSize="22" FontAttributes="Bold" />
+            <Label Text="{Binding StudentName, StringFormat='¡Sigue así, {0}!'}"
+                   TextColor="White" FontSize="13" Opacity="0.9" />
+        </VerticalStackLayout>
 
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20" Spacing="18">
@@ -62,7 +52,7 @@
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="{Binding QuizzesCompleted}" TextColor="White"
                                        FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
-                                <Label Text="Cuestionarios" TextColor="White" FontSize="12"
+                                <Label Text="Historias" TextColor="White" FontSize="12"
                                        HorizontalTextAlignment="Center" />
                             </VerticalStackLayout>
                         </Border>
@@ -153,6 +143,30 @@
                     </Border>
 
                 </VerticalStackLayout>
+
+                <!-- Words: separate from the stars on purpose (self-reported, can go down) -->
+                <Border IsVisible="{Binding HasWords}"
+                        BackgroundColor="White" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18" Padding="20">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Mis palabras 📖" FontSize="18" FontAttributes="Bold"
+                               TextColor="{StaticResource TextDark}" />
+
+                        <Label Text="{Binding WordsText}" FontSize="15" FontAttributes="Bold"
+                               TextColor="{StaticResource ModulePurple}" />
+
+                        <ProgressBar Progress="{Binding WordsProgress}"
+                                     ProgressColor="{StaticResource ModulePurple}" />
+
+                        <Label Text="{Binding WordsHint}" FontSize="12" TextColor="Gray" />
+
+                        <Button Text="🃏 Practicar con tarjetas"
+                                BackgroundColor="#EDE7F6" TextColor="#4527A0"
+                                FontAttributes="Bold" CornerRadius="22" HeightRequest="44"
+                                Command="{Binding PracticeWordsCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
             </VerticalStackLayout>
         </ScrollView>
     </Grid>

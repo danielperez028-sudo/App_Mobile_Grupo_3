@@ -24,10 +24,11 @@ public partial class FlashcardsViewModel : BaseViewModel
 
     [ObservableProperty] private VocabularyWord? currentWord;
 
+    [ObservableProperty] private bool isFlipped;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFront))]
-    private bool isFlipped;
-
+    private bool showBack;
     [ObservableProperty] private string cardBadge = string.Empty;
     [ObservableProperty] private string progressText = string.Empty;
     [ObservableProperty] private double progressValue;
@@ -36,7 +37,7 @@ public partial class FlashcardsViewModel : BaseViewModel
     public bool IsStudying => State == FlashcardsState.Studying;
     public bool IsEmpty => State == FlashcardsState.Empty;
     public bool IsFinished => State == FlashcardsState.Finished;
-    public bool ShowFront => !IsFlipped;
+    public bool ShowFront => !ShowBack;
 
     // Called from the page's OnAppearing
     public async Task LoadAsync()
@@ -77,6 +78,7 @@ public partial class FlashcardsViewModel : BaseViewModel
 
     private void ShowNext()
     {
+        ShowBack = false;   // no animation when a new card is dealt
         IsFlipped = false;
 
         if (_deck.Count == 0)

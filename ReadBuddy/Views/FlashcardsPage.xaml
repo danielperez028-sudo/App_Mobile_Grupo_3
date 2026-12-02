@@ -48,16 +48,17 @@
                            TextColor="{StaticResource ModulePurple}" />
 
                     <!-- The card: tap to flip -->
-                    <Border BackgroundColor="{StaticResource PrimaryBlue}"
+                    <Border x:Name="Card"
+                            BackgroundColor="{StaticResource PrimaryBlue}"
                             StrokeThickness="0"
                             StrokeShape="RoundRectangle 24"
                             Padding="24"
                             MinimumHeightRequest="320">
                         <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding FlipCommand}" />
+                            <TapGestureRecognizer Tapped="OnCardTapped" />
                         </Border.GestureRecognizers>
                         <Border.Triggers>
-                            <DataTrigger TargetType="Border" Binding="{Binding IsFlipped}" Value="True">
+                            <DataTrigger TargetType="Border" Binding="{Binding ShowBack}" Value="True">
                                 <Setter Property="BackgroundColor" Value="White" />
                             </DataTrigger>
                         </Border.Triggers>
@@ -76,7 +77,7 @@
                             </VerticalStackLayout>
 
                             <!-- Back: definition and example -->
-                            <VerticalStackLayout IsVisible="{Binding IsFlipped}"
+                            <VerticalStackLayout IsVisible="{Binding ShowBack}"
                                                  VerticalOptions="Center" Spacing="14">
                                 <Label Text="{Binding CurrentWord.Term}"
                                        FontSize="22" FontAttributes="Bold"
@@ -104,7 +105,7 @@
 
                     <!-- Answer buttons: only after seeing the answer -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12"
-                          IsVisible="{Binding IsFlipped}">
+                          IsVisible="{Binding ShowBack}">
                         <Button Grid.Column="0" Text="🔁 Repasar"
                                 BackgroundColor="{StaticResource ErrorCoral}" TextColor="White"
                                 FontSize="16" FontAttributes="Bold" CornerRadius="22"

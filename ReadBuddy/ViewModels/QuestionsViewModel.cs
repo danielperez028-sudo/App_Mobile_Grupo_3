@@ -62,6 +62,13 @@ public partial class QuestionsViewModel : BaseViewModel
 
         var firstTry = Questions.Count(q => q.FirstTryCorrect);
 
+        // Stars this student already has in this story (best earlier attempt)
+        var previousBest = (await AppDataService.GetQuizResultsAsync(student.Id))
+            .Where(r => r.StoryId == storyIdValue)
+            .Select(r => r.CorrectFirstTry)
+            .DefaultIfEmpty(0)
+            .Max();
+
         var result = new QuizResult
         {
             StudentId = student.Id,
@@ -82,8 +89,19 @@ public partial class QuestionsViewModel : BaseViewModel
 
         await AppDataService.SaveQuizResultAsync(result, answers);
 
-        await ShowSuccessAsync("¡Cuestionario terminado! 🎉",
-            $"Acertaste {firstTry} de {Questions.Count} a la primera. ⭐ {firstTry}");
+        // Be honest about what counted: a story only earns stars once
+        var gained = Math.Max(0, firstTry - previousBest);
+        string message;
+
+        if (previousBest == 0)
+            message = $"Acertaste {firstTry} de {Questions.Count} a la primera. ⭐ +{firstTry}";
+        else if (gained > 0)
+            message = $"¡Mejoraste! Ganaste ⭐ +{gained}. Ahora tienes {firstTry} estrellas en esta historia.";
+        else
+            message = $"Acertaste {firstTry} de {Questions.Count} a la primera. " +
+                      $"Tu mejor marca en esta historia es ⭐ {previousBest}: ¡sigue intentándolo!";
+
+        await ShowSuccessAsync("¡Cuestionario terminado! 🎉", message);
 
         await Shell.Current.GoToAsync("..");
     }

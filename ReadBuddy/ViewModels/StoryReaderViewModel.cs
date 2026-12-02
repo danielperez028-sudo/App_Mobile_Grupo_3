@@ -52,6 +52,10 @@ public partial class StoryReaderViewModel : BaseViewModel
     private const double MaxFontSize = 32;
     private const double FontStep = 2;
 
+    // Where the student's voice and tone choices are remembered
+    private const string VoicePref = "tts_voice";
+    private const string PitchPref = "tts_pitch";
+
     // Splits after . ! ? … (and any closing quote or bracket that follows them)
     private static readonly Regex SentenceBreak =
         new(@"(?<=[.!?…][""”»)]*)\s+", RegexOptions.Compiled);
@@ -64,22 +68,34 @@ public partial class StoryReaderViewModel : BaseViewModel
         ("🐇 Rápida", 1.4f),
     };
 
+    // Voice tones: label + SpeechOptions.Pitch
+    private static readonly (string Label, float Pitch)[] Pitches =
+    {
+        ("🔉 Grave", 0.75f),
+        ("🙂 Normal", 1.0f),
+        ("🔊 Aguda", 1.3f),
+    };
+
     private CancellationTokenSource? _cts;
-    private Locale? _spanishLocale;
+    private CancellationTokenSource? _definitionCts;   // speech of the word card
+    private VocabularyWord? _shownWord;                // the word the card is showing
     private Task? _localeTask;
-    private int _currentIndex;      // sentence to read next (or to resume from)
+    private List<Locale> _voices = new();   // Spanish voices found on this device
+    private Locale? _selectedVoice;
+    private int _currentIndex;              // sentence to read next (or to resume from)
     private int _speedIndex = 1;
+    private int _pitchIndex = Math.Clamp(Preferences.Default.Get(PitchPref, 1), 0, Pitches.Length - 1);
     private Dictionary<string, VocabularyWord> _vocabulary = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowQuestionsButton))]
     private Story? currentStory;
+
     [ObservableProperty] private List<SentenceItem> sentences = new();
     [ObservableProperty] private double fontSize = 20;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasQuestions))]
-
     [NotifyPropertyChangedFor(nameof(QuestionsButtonText))]
     private int questionCount;
 
@@ -90,7 +106,25 @@ public partial class StoryReaderViewModel : BaseViewModel
 
     [ObservableProperty] private string speedLabel = Speeds[1].Label;
 
+    // ----- The word card (shown when the student taps a word) -----
+    [ObservableProperty] private bool isDefinitionVisible;
+    [ObservableProperty] private string definitionTerm = string.Empty;
+    [ObservableProperty] private string definitionText = string.Empty;
+    [ObservableProperty] private bool canListenDefinition;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDefinitionExample))]
+    private string definitionExample = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListenButtonText))]
+    private bool isSpeakingDefinition;
+
+    public bool HasDefinitionExample => DefinitionExample.Length > 0;
+    public string ListenButtonText => IsSpeakingDefinition ? "⏹ Detener" : "🔊 Escuchar";
+
     public bool HasQuestions => QuestionCount > 0;
+
     // A scanned photo is a temporary story (Id = 0): it has no questions
     public bool ShowQuestionsButton => CurrentStory is { Id: > 0 };
 
@@ -117,7 +151,7 @@ public partial class StoryReaderViewModel : BaseViewModel
     partial void OnCurrentStoryChanged(Story? value)
     {
         StopSpeaking();
-        _ = EnsureLocaleAsync();   // wake the speech engine now, not on the first Play
+        _ = EnsureVoicesAsync();   // wake the speech engine now, not on the first Play
         _ = LoadStoryAsync(value);
     }
 
@@ -170,7 +204,7 @@ public partial class StoryReaderViewModel : BaseViewModel
 
     // ----- Tap a word to see what it means -----
     [RelayCommand]
-    private async Task WordTappedAsync(WordItem? word)
+    private void WordTapped(WordItem? word)
     {
         if (word is null) return;
 
@@ -178,39 +212,86 @@ public partial class StoryReaderViewModel : BaseViewModel
         if (SpeechState == SpeechState.Playing)
             Pause();
 
-        var definition = word.Definition;
-        if (definition is null)
+        StopDefinitionSpeech();   // the student tapped another word while one was being read
+
+        _shownWord = word.Definition;
+
+        if (word.Definition is { } definition)
         {
-            await ShowSuccessAsync("📖 Palabra nueva",
-                $"Aún no tenemos la definición de “{VocabularyIndex.Clean(word.Text)}”. ¡Pronto la agregaremos!");
-            return;
+            DefinitionTerm = definition.Term;
+            DefinitionText = definition.Definition;
+            DefinitionExample = definition.HasExample ? definition.ExampleLabel : string.Empty;
+            CanListenDefinition = true;
+        }
+        else
+        {
+            DefinitionTerm = VocabularyIndex.Clean(word.Text);
+            DefinitionText = "Aún no tenemos la definición de esta palabra. ¡Pronto la agregaremos!";
+            DefinitionExample = string.Empty;
+            CanListenDefinition = false;
         }
 
-        var message = definition.HasExample
-            ? $"{definition.Definition}\n\n{definition.ExampleLabel}"
-            : definition.Definition;
-
-        var listen = await ConfirmAsync($"📖 {definition.Term}", message, "🔊 Escuchar", "Cerrar");
-        if (listen)
-            await SpeakDefinitionAsync(definition);
+        IsDefinitionVisible = true;
     }
 
-    private async Task SpeakDefinitionAsync(VocabularyWord word)
+    // The card stays open while the meaning is read: this button listens or stops
+    // (not an async command, so the "Detener" press is never blocked)
+    [RelayCommand]
+    private void ListenDefinition()
     {
+        if (IsSpeakingDefinition)
+            StopDefinitionSpeech();
+        else
+            _ = SpeakDefinitionAsync();
+    }
+
+    [RelayCommand]
+    private void CloseDefinition()
+    {
+        StopDefinitionSpeech();
+        IsDefinitionVisible = false;
+    }
+
+    private async Task SpeakDefinitionAsync()
+    {
+        var word = _shownWord;
+        if (word is null) return;
+
+        _definitionCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _definitionCts = cts;
+        IsSpeakingDefinition = true;
+
         try
         {
-            await EnsureLocaleAsync();
-            var options = new SpeechOptions
-            {
-                Locale = _spanishLocale,
-                Rate = Speeds[_speedIndex].Rate
-            };
-            await TextToSpeech.Default.SpeakAsync($"{word.Term}. {word.Definition}", options);
+            await EnsureVoicesAsync();
+            await TextToSpeech.Default.SpeakAsync(
+                $"{word.Term}. {word.Definition}", BuildSpeechOptions(), cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the student
         }
         catch
         {
-            // No voice available: the definition is already on screen
+            // No voice available: the meaning is already on screen
         }
+        finally
+        {
+            // Only the newest speech resets the button
+            if (_definitionCts == cts)
+            {
+                _definitionCts = null;
+                IsSpeakingDefinition = false;
+            }
+        }
+    }
+
+    private void StopDefinitionSpeech()
+    {
+        _definitionCts?.Cancel();
+        _definitionCts = null;
+        IsSpeakingDefinition = false;
     }
 
     // ----- Read aloud -----
@@ -240,9 +321,19 @@ public partial class StoryReaderViewModel : BaseViewModel
             _ = PlayAsync();
     }
 
+    // Voice + speed + tone in one place, used by every spoken sentence
+    private SpeechOptions BuildSpeechOptions() => new()
+    {
+        Locale = _selectedVoice,
+        Rate = Speeds[_speedIndex].Rate,
+        Pitch = Pitches[_pitchIndex].Pitch
+    };
+
     private async Task PlayAsync()
     {
         if (Sentences.Count == 0) return;
+
+        CloseDefinition();   // reading the story again: the word card goes away
 
         _cts?.Cancel();
         var cts = new CancellationTokenSource();
@@ -251,20 +342,14 @@ public partial class StoryReaderViewModel : BaseViewModel
 
         try
         {
-            await EnsureLocaleAsync();
+            await EnsureVoicesAsync();
 
             while (_currentIndex < Sentences.Count)
             {
                 HighlightSentence(_currentIndex);
 
-                var options = new SpeechOptions
-                {
-                    Locale = _spanishLocale,
-                    Rate = Speeds[_speedIndex].Rate
-                };
-
                 await TextToSpeech.Default.SpeakAsync(
-                    Sentences[_currentIndex].Text, options, cts.Token);
+                    Sentences[_currentIndex].Text, BuildSpeechOptions(), cts.Token);
 
                 // Some platforms return instead of throwing when cancelled
                 cts.Token.ThrowIfCancellationRequested();
@@ -277,7 +362,7 @@ public partial class StoryReaderViewModel : BaseViewModel
         }
         catch (OperationCanceledException)
         {
-            // Paused, stopped or restarted at a new speed: the state is already set
+            // Paused, stopped or restarted with a new setting: the state is already set
         }
         catch (Exception)
         {
@@ -300,6 +385,7 @@ public partial class StoryReaderViewModel : BaseViewModel
         _currentIndex = 0;
         HighlightSentence(-1);
         SpeechState = SpeechState.Stopped;
+        CloseDefinition();
     }
 
     private void HighlightSentence(int index)
@@ -311,21 +397,112 @@ public partial class StoryReaderViewModel : BaseViewModel
             CurrentSentenceChanged?.Invoke(index);
     }
 
-    // Looks for a Spanish voice once; if the device has none, the default voice is used.
-    // Asking for the voices also wakes up the speech engine, which is slow the first time.
-    private Task EnsureLocaleAsync() => _localeTask ??= LoadLocaleAsync();
+    // ----- Choose the voice and the tone -----
+    [RelayCommand]
+    private async Task ChooseVoiceAsync()
+    {
+        await EnsureVoicesAsync();
 
-    private async Task LoadLocaleAsync()
+        const string changeVoice = "👤 Cambiar la voz";
+        const string changeTone = "🎵 Cambiar el tono";
+
+        var what = await Shell.Current.DisplayActionSheetAsync(
+            "Voz de lectura", "Cancelar", null, changeVoice, changeTone);
+
+        if (what == changeVoice)
+            await PickVoiceAsync();
+        else if (what == changeTone)
+            await PickToneAsync();
+    }
+
+    private async Task PickVoiceAsync()
+    {
+        if (_voices.Count == 0)
+        {
+            await ShowSuccessAsync("Sin voces en español",
+                "Tu dispositivo no tiene voces en español. Puedes agregarlas en la configuración de texto a voz del teléfono.");
+            return;
+        }
+
+        if (_voices.Count == 1)
+        {
+            await ShowSuccessAsync("Solo hay una voz",
+                $"Tu dispositivo solo tiene una voz en español ({VoiceName(_voices[0])}). Puedes agregar más en la configuración de texto a voz del teléfono.");
+            return;
+        }
+
+        var labels = _voices.Select(v => (v == _selectedVoice ? "✓ " : string.Empty) + VoiceName(v)).ToArray();
+        var picked = await Shell.Current.DisplayActionSheetAsync("Elige una voz", "Cancelar", null, labels);
+
+        var index = Array.IndexOf(labels, picked);
+        if (index < 0) return;
+
+        _selectedVoice = _voices[index];
+        Preferences.Default.Set(VoicePref, VoiceKey(_selectedVoice));
+
+        await HearTheChangeAsync();
+    }
+
+    private async Task PickToneAsync()
+    {
+        var labels = Pitches.Select((p, i) => (i == _pitchIndex ? "✓ " : string.Empty) + p.Label).ToArray();
+        var picked = await Shell.Current.DisplayActionSheetAsync("Elige un tono", "Cancelar", null, labels);
+
+        var index = Array.IndexOf(labels, picked);
+        if (index < 0) return;
+
+        _pitchIndex = index;
+        Preferences.Default.Set(PitchPref, index);
+
+        await HearTheChangeAsync();
+    }
+
+    // While reading, restart the current sentence with the new voice; otherwise say a sample
+    private async Task HearTheChangeAsync()
+    {
+        if (SpeechState == SpeechState.Playing)
+        {
+            _ = PlayAsync();
+            return;
+        }
+
+        try
+        {
+            await TextToSpeech.Default.SpeakAsync("Hola, así suena mi voz.", BuildSpeechOptions());
+        }
+        catch
+        {
+            // No voice available: nothing to play
+        }
+    }
+
+    private static string VoiceKey(Locale voice) => $"{voice.Language}|{voice.Country}|{voice.Id}";
+
+    private static string VoiceName(Locale voice) =>
+        !string.IsNullOrWhiteSpace(voice.Name) ? voice.Name : $"{voice.Language}-{voice.Country}";
+
+    // Finds the Spanish voices once (and restores the one the student chose last time).
+    // Asking for the voices also wakes up the speech engine, which is slow the first time.
+    private Task EnsureVoicesAsync() => _localeTask ??= LoadVoicesAsync();
+
+    private async Task LoadVoicesAsync()
     {
         try
         {
             var locales = await TextToSpeech.Default.GetLocalesAsync();
-            _spanishLocale = locales.FirstOrDefault(l =>
-                l.Language.StartsWith("es", StringComparison.OrdinalIgnoreCase));
+
+            _voices = locales
+                .Where(l => l.Language.StartsWith("es", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(VoiceKey)
+                .Select(g => g.First())
+                .ToList();
+
+            var saved = Preferences.Default.Get(VoicePref, string.Empty);
+            _selectedVoice = _voices.FirstOrDefault(v => VoiceKey(v) == saved) ?? _voices.FirstOrDefault();
         }
         catch
         {
-            // no locale list available: keep the default voice
+            // no voice list available: the default voice is used
         }
     }
 

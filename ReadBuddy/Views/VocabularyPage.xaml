@@ -1,73 +1,169 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:ReadBuddy.Models"
              xmlns:vm="clr-namespace:ReadBuddy.ViewModels"
              x:Class="ReadBuddy.Views.VocabularyPage"
-             x:DataType="vm:VocabularyViewModel"
+             x:DataType="vm:DictionaryViewModel"
              Title="Vocabulario"
              BackgroundColor="{StaticResource BackgroundCream}"
-             Shell.NavBarIsVisible="true">
+             Shell.NavBarIsVisible="false">
 
-    <Grid RowDefinitions="Auto, *">
+    <ContentPage.Resources>
+        <!-- Filter chips: grey by default, orange when selected (see the triggers below) -->
+        <Style x:Key="FilterChip" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#F3F4F6" />
+            <Setter Property="TextColor" Value="{StaticResource TextDark}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="HeightRequest" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+        </Style>
+    </ContentPage.Resources>
 
-        <!-- Header with search -->
-        <VerticalStackLayout Grid.Row="0" Padding="20,20,20,10" Spacing="5">
+    <Grid RowDefinitions="Auto,Auto,*">
 
-            <Label Text="Mi Diccionario 🧠" Style="{StaticResource PageTitleStyle}" />
+        <!-- Top bar: back + title -->
+        <Grid Grid.Row="0"
+              BackgroundColor="{StaticResource PrimaryBlue}"
+              Padding="15,25,15,12"
+              ColumnDefinitions="Auto,*"
+              ColumnSpacing="8">
 
-            <Label Text="Aprende el significado de palabras nuevas aquí." Style="{StaticResource BodyTextStyle}" />
-            
-            <Button Text="🃏 Practicar con tarjetas"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    Margin="0,10,0,0"
-                    Command="{Binding PracticeCommand}" />
+            <Button Grid.Column="0" Text="←"
+                    BackgroundColor="White" TextColor="{StaticResource PrimaryBlue}"
+                    FontSize="20" FontAttributes="Bold" CornerRadius="20"
+                    WidthRequest="48" HeightRequest="40" Padding="0"
+                    Command="{Binding BackCommand}" />
+
+            <Label Grid.Column="1" Text="Mi Diccionario 🧠"
+                   TextColor="White" FontSize="22" FontAttributes="Bold"
+                   VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Search and filters -->
+        <VerticalStackLayout Grid.Row="1" Padding="20,15,20,5" Spacing="8">
+
+            <Label Text="Aprende palabras nuevas. Toca 🔊 para escucharlas."
+                   Style="{StaticResource BodyTextStyle}" />
 
             <SearchBar Text="{Binding SearchText}"
                        Placeholder="Buscar una palabra..."
-                       Margin="0,10,0,0" />
+                       Margin="0,6,0,0" />
+
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="8">
+
+                    <Button Text="Todas" Style="{StaticResource FilterChip}"
+                            Command="{Binding SetFilterCommand}" CommandParameter="all">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding SelectedFilter}" Value="all">
+                                <Setter Property="BackgroundColor" Value="{StaticResource SecondaryOrange}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                    <Button Text="✨ Nuevas" Style="{StaticResource FilterChip}"
+                            Command="{Binding SetFilterCommand}" CommandParameter="new">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding SelectedFilter}" Value="new">
+                                <Setter Property="BackgroundColor" Value="{StaticResource SecondaryOrange}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                    <Button Text="🔁 Repasando" Style="{StaticResource FilterChip}"
+                            Command="{Binding SetFilterCommand}" CommandParameter="reviewing">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding SelectedFilter}" Value="reviewing">
+                                <Setter Property="BackgroundColor" Value="{StaticResource SecondaryOrange}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                    <Button Text="✅ Dominadas" Style="{StaticResource FilterChip}"
+                            Command="{Binding SetFilterCommand}" CommandParameter="mastered">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding SelectedFilter}" Value="mastered">
+                                <Setter Property="BackgroundColor" Value="{StaticResource SecondaryOrange}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                </HorizontalStackLayout>
+            </ScrollView>
         </VerticalStackLayout>
 
         <!-- Words -->
-        <CollectionView Grid.Row="1"
-                        ItemsSource="{Binding Words}"
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding Entries}"
                         SelectionMode="None"
-                        Margin="0,10,0,0">
+                        Margin="0,5,0,0">
+
+            <CollectionView.Header>
+                <Grid ColumnDefinitions="*,Auto" Padding="20,0,20,10">
+                    <Label Text="{Binding SummaryText}"
+                           FontSize="13" TextColor="Gray"
+                           VerticalOptions="Center" />
+
+                    <Button Grid.Column="1" Text="🃏 Practicar"
+                            BackgroundColor="#EDE7F6" TextColor="#4527A0"
+                            FontSize="13" FontAttributes="Bold" CornerRadius="18"
+                            HeightRequest="36" Padding="14,0"
+                            Command="{Binding PracticeCommand}" />
+                </Grid>
+            </CollectionView.Header>
 
             <CollectionView.EmptyView>
                 <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10" Padding="30">
                     <Label Text="🔍" FontSize="50" HorizontalTextAlignment="Center" />
-                    <Label Text="No encontramos esa palabra en el diccionario." HorizontalTextAlignment="Center" TextColor="Gray" FontSize="15" />
+                    <Label Text="{Binding EmptyMessage}"
+                           HorizontalTextAlignment="Center" TextColor="Gray" FontSize="15" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
 
             <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:VocabularyWord">
+                <DataTemplate x:DataType="vm:DictionaryEntry">
                     <Border BackgroundColor="White"
                             StrokeThickness="0"
                             StrokeShape="RoundRectangle 18"
-                            Padding="20"
+                            Padding="18"
                             Margin="20,0,20,12">
 
                         <VerticalStackLayout Spacing="8">
 
-                            <Grid ColumnDefinitions="*, Auto">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <Label Grid.Column="0"
                                        Text="{Binding Term}"
                                        FontSize="22"
                                        FontAttributes="Bold"
-                                       TextColor="{StaticResource TextDark}" />
+                                       TextColor="{StaticResource TextDark}"
+                                       VerticalOptions="Center" />
 
                                 <Border Grid.Column="1"
-                                        BackgroundColor="#E8F5E9"
+                                        BackgroundColor="{Binding BadgeBackground}"
                                         StrokeThickness="0"
                                         StrokeShape="RoundRectangle 8"
-                                        Padding="8,4">
-                                    <Label Text="✨ Nueva"
-                                           TextColor="{StaticResource SuccessGreen}"
+                                        Padding="8,4"
+                                        VerticalOptions="Center">
+                                    <Label Text="{Binding BadgeText}"
+                                           TextColor="{Binding BadgeTextColor}"
                                            FontAttributes="Bold"
                                            FontSize="11" />
                                 </Border>
+
+                                <Button Grid.Column="2"
+                                        x:DataType="{x:Null}"
+                                        Text="{Binding SpeakButtonText}"
+                                        FontSize="18"
+                                        BackgroundColor="#F3F4F6"
+                                        CornerRadius="20"
+                                        WidthRequest="44" HeightRequest="40" Padding="0"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DictionaryViewModel}}, Path=SpeakCommand}"
+                                        CommandParameter="{Binding .}" />
                             </Grid>
 
                             <Label Text="{Binding Definition}"
@@ -75,19 +171,21 @@
                                    TextColor="{StaticResource TextDark}"
                                    LineHeight="1.2" />
 
-                            <!-- Example section, hidden when the word has no example -->
+                            <!-- Example: hidden when the word has none, and it wraps when it is long -->
                             <VerticalStackLayout IsVisible="{Binding HasExample}" Spacing="8">
                                 <BoxView HeightRequest="1" BackgroundColor="#E5E7EB" Margin="0,5,0,0" />
-                                <HorizontalStackLayout Spacing="5">
-                                    <Label Text="🗣️ Ejemplo:"
-                                           FontAttributes="Bold"
-                                           FontSize="13"
-                                           TextColor="{StaticResource PrimaryBlue}" />
-                                    <Label Text="{Binding Example}"
-                                           FontAttributes="Italic"
-                                           FontSize="13"
-                                           TextColor="Gray" />
-                                </HorizontalStackLayout>
+                                <Label FontSize="13">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="🗣️ Ejemplo: "
+                                                  FontAttributes="Bold"
+                                                  TextColor="{StaticResource PrimaryBlue}" />
+                                            <Span Text="{Binding Example}"
+                                                  FontAttributes="Italic"
+                                                  TextColor="Gray" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
                             </VerticalStackLayout>
 
                         </VerticalStackLayout>

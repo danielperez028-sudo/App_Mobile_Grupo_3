@@ -21,7 +21,6 @@ namespace ReadBuddy
             Routing.RegisterRoute(Routes.StoryReader, typeof(StoryReaderPage));
             Routing.RegisterRoute(Routes.StoryQuestions, typeof(QuestionsPage));
             Routing.RegisterRoute("vocabulary-page", typeof(VocabularyPage));
-            Routing.RegisterRoute(Routes.Progress, typeof(ProgressPage));
             Routing.RegisterRoute(Routes.Flashcards, typeof(FlashcardsPage));
         }
     }

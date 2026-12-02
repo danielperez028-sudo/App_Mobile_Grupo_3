@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ReadBuddy.ViewModels"
+             xmlns:controls="clr-namespace:ReadBuddy.Controls"
              x:Class="ReadBuddy.Views.StoryReaderPage"
              x:DataType="vm:StoryReaderViewModel"
              Title="Lectura"
@@ -101,7 +102,7 @@
                 </Grid>
 
                 <!-- Hint -->
-                <Label Text="💡 Toca una palabra para ver qué significa. Las subrayadas están en tu diccionario."
+                <Label Text="💡 Toca una palabra para ver qué significa. Las marcadas en morado tienen definición."
                        FontSize="13" TextColor="Gray" />
 
                 <!-- Text: one block per sentence, made of words you can tap -->
@@ -127,11 +128,7 @@
                                     </Border.Triggers>
 
                                     <!-- The words flow and wrap like normal text -->
-                                    <FlexLayout Wrap="Wrap"
-                                                Direction="Row"
-                                                JustifyContent="Start"
-                                                AlignItems="Start"
-                                                BindableLayout.ItemsSource="{Binding Words}">
+                                    <controls:WrapLayout BindableLayout.ItemsSource="{Binding Words}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="vm:WordItem">
                                                 <Label x:DataType="{x:Null}"
@@ -147,14 +144,15 @@
                                                     </Label.GestureRecognizers>
                                                     <Label.Triggers>
                                                         <DataTrigger TargetType="Label" Binding="{Binding HasDefinition}" Value="True">
-                                                            <Setter Property="TextColor" Value="{StaticResource PrimaryBlue}" />
-                                                            <Setter Property="TextDecorations" Value="Underline" />
+                                                            <Setter Property="BackgroundColor" Value="#EDE7F6" />
+                                                            <Setter Property="TextColor" Value="#4527A0" />
+                                                            <Setter Property="FontAttributes" Value="Bold" />
                                                         </DataTrigger>
                                                     </Label.Triggers>
                                                 </Label>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
-                                    </FlexLayout>
+                                    </controls:WrapLayout>
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
@@ -178,5 +176,51 @@
                 </DataTrigger>
             </Button.Triggers>
         </Button>
+        <!-- Word card: stays open while the meaning is read out loud -->
+        <Border Grid.Row="0"
+                Grid.RowSpan="4"
+                VerticalOptions="End"
+                Margin="12"
+                IsVisible="{Binding IsDefinitionVisible}"
+                BackgroundColor="White"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 22"
+                Padding="18">
+            <Border.Shadow>
+                <Shadow Brush="Black" Opacity="0.25" Radius="14" Offset="0,4" />
+            </Border.Shadow>
+
+            <VerticalStackLayout Spacing="10">
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{Binding DefinitionTerm}"
+                           FontSize="22" FontAttributes="Bold"
+                           TextColor="#4527A0"
+                           VerticalOptions="Center" />
+
+                    <Button Grid.Column="1" Text="✕"
+                            BackgroundColor="#F3F4F6" TextColor="{StaticResource TextDark}"
+                            FontSize="16" CornerRadius="18"
+                            WidthRequest="40" HeightRequest="36" Padding="0"
+                            Command="{Binding CloseDefinitionCommand}" />
+                </Grid>
+
+                <Label Text="{Binding DefinitionText}"
+                       FontSize="17"
+                       TextColor="{StaticResource TextDark}" />
+
+                <Label IsVisible="{Binding HasDefinitionExample}"
+                       Text="{Binding DefinitionExample}"
+                       FontAttributes="Italic" FontSize="14"
+                       TextColor="Gray" />
+
+                <Button IsVisible="{Binding CanListenDefinition}"
+                        Text="{Binding ListenButtonText}"
+                        BackgroundColor="{StaticResource SecondaryOrange}" TextColor="White"
+                        FontSize="16" FontAttributes="Bold" CornerRadius="22"
+                        HeightRequest="44"
+                        Command="{Binding ListenDefinitionCommand}" />
+            </VerticalStackLayout>
+        </Border>
     </Grid>
 </ContentPage>

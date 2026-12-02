@@ -37,7 +37,7 @@ public partial class HomeViewModel : BaseViewModel
             ? new List<QuizResult>()
             : await AppDataService.GetQuizResultsAsync(student.Id);
 
-        StarsText = $"⭐ {results.Sum(r => r.CorrectFirstTry)}";
+        StarsText = $"⭐ {QuizStats.BestPerStory(results).Sum(r => r.CorrectFirstTry)}";
 
         // Only active stories that have questions can be completed
         var stories = await AppDataService.GetStoriesAsync(onlyActive: true);

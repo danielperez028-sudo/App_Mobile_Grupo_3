@@ -20,5 +20,18 @@ namespace ReadBuddy.Models
 
         [Ignore]
         public string StatusLabel => IsActive ? "Activa" : "Oculta";
+
+        // ----- Per-student state for the student catalog -----
+        // Filled by StoriesViewModel when the catalog loads. Not stored in the table.
+        [Ignore] public bool HasQuestions { get; set; }
+        [Ignore] public bool IsCompleted { get; set; }
+        [Ignore] public int BestStars { get; set; }
+        [Ignore] public int BestTotal { get; set; }
+
+        [Ignore]
+        public string ProgressLabel =>
+            IsCompleted ? $"✅ ⭐ {BestStars}/{BestTotal}"
+            : HasQuestions ? "✨ Nueva"
+            : "📖 Solo lectura";
     }
 }

@@ -24,6 +24,7 @@ public static class Routes
     public const string StudentHome = "//student-app/home";
     public const string StudentStories = "//student-app/stories";
     public const string StudentVocabulary = "//student-app/vocabulary-page";
+    public const string Progress = "//student-app/progress";
 
     // Form routes
     public const string StoryForm = "story-form";
@@ -41,7 +42,6 @@ public static class Routes
     // Student routes
     public const string StoryReader = "story-reader";
     public const string StoryQuestions = "story-questions";
-    public const string Progress = "progress";
     public const string Flashcards = "flashcards";
 }
 public static class QuestionOptions

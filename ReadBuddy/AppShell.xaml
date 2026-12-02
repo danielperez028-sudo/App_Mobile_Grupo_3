@@ -39,7 +39,12 @@
             Route="stories"
             ContentTemplate="{DataTemplate views:StoriesPage}" />
 
-        
+        <ShellContent
+            Title="Progreso"
+            Route="progress"
+            ContentTemplate="{DataTemplate views:ProgressPage}" />
+
+
 
     </FlyoutItem>
 
